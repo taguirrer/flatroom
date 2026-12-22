@@ -171,7 +171,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Flatroom")
         image?.isTemplate = true
         statusItem.button?.image = image
-        statusItem.button?.toolTip = statusText()
 
         // The interface's clock rate next to the icon while correcting, e.g. "44,1" or "96".
         if case let .running(_, rate, _) = controller.state {
