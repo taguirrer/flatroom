@@ -99,14 +99,52 @@ struct SettingsView: View {
                     SmallSwitch(name: "Open at login", isOn: Binding(get: { model.opensAtLogin }, set: model.setOpensAtLogin))
                 }
             }
+            if let updater = model.updater { UpdateCard(updater: updater) }
             Card {
                 Row("doc.text", "Log", "What Flatroom has done, for when something goes wrong") {
                     Button("Open", action: model.openLog).buttonStyle(.action)
                 }
-                Row("info.circle", "Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")") {
-                    EmptyView()
+                if model.updater == nil {
+                    Row("info.circle", "Version \(Updater.version)") { EmptyView() }
                 }
             }
+        }
+    }
+}
+
+/// Only in an app that was downloaded: one built from source is updated by building it again.
+private struct UpdateCard: View {
+    @ObservedObject var updater: Updater
+
+    var body: some View {
+        Card {
+            Row("arrow.triangle.2.circlepath", "Update automatically", "Looks once a day and installs when nothing is playing") {
+                SmallSwitch(name: "Update automatically", isOn: Binding(get: { updater.isAutomatic }, set: updater.setAutomatic))
+            }
+            .help("Installing restarts Flatroom, which leaves the sound uncorrected for a moment. Off, Flatroom never uses the network unless you check yourself.")
+            Row("info.circle", "Version \(Updater.version)", updater.line, dot: dot) {
+                if case .ready = updater.status {
+                    Button("Install now", action: updater.installNow).buttonStyle(.action)
+                } else {
+                    Button("Check now", action: updater.checkNow).buttonStyle(.action).disabled(isBusy)
+                }
+            }
+        }
+    }
+
+    private var isBusy: Bool {
+        switch updater.status {
+        case .downloading, .installing: return true
+        default: return false
+        }
+    }
+
+    private var dot: Color? {
+        switch updater.status {
+        case .ready, .updated: return .green
+        case .checkFailed, .cannotReplaceItself: return .orange
+        case .installFailed: return .red
+        default: return nil
         }
     }
 }

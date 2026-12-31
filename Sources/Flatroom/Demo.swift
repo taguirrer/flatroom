@@ -64,6 +64,12 @@ enum Demo {
                 views.append(("window-\(pane)-\(sample)", AnyView(RootView(model: model)), MainWindow.size))
             }
         }
+        for (name, status) in [("ready", Updater.Status.ready("1.0.0")), ("failed", .installFailed)] {
+            let model = AppModel(sample: .running)
+            model.pane = .settings
+            model.updater?.pretend(status)
+            views.append(("window-settings-update-\(name)", AnyView(RootView(model: model)), MainWindow.size))
+        }
         views.append(("icon", AnyView(HStack(spacing: 20) {
             ForEach(StatusIcon.State.allCases, id: \.self) {
                 Image(nsImage: StatusIcon.image($0)).renderingMode(.template).resizable().frame(width: 100, height: 52)

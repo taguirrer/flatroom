@@ -6,11 +6,17 @@ set -euo pipefail
 
 APP="$1"
 IDENTITY="${SIGN_IDENTITY:-Flatroom Dev}"
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then
-    codesign --force --sign "$IDENTITY" --timestamp=none "$APP"
-    echo "signed with '$IDENTITY'"
+    DONE="signed with '$IDENTITY'"
 else
-    codesign --force --sign - --timestamp=none "$APP"
-    echo "signed ad-hoc (no '$IDENTITY' certificate: permissions will be asked again after each rebuild)"
+    DONE="signed ad-hoc (no '$IDENTITY' certificate: permissions will be asked again after each rebuild)"
+    IDENTITY=-
 fi
+sign() { codesign --force --sign "$IDENTITY" --timestamp=none "$@"; }
+
+# What is inside the bundle has to be signed before it.
+if [[ -d "$SPARKLE" ]]; then sign "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE"; fi
+sign "$APP"
+echo "$DONE"
