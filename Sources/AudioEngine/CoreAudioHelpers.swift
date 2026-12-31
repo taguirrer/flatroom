@@ -159,6 +159,14 @@ public func audioProcessBundleIDs(inCall: Bool = false) -> [String] {
         .filter { !$0.isEmpty && seen.insert($0).inserted }
 }
 
+/// Whether any process but this one has an output running: something is playing, or in a call.
+public func isAnotherAppPlaying() -> Bool {
+    let own = try? currentProcessObject()
+    return audioProcessObjects().contains {
+        $0 != own && (try? getValue($0, kAudioProcessPropertyIsRunningOutput, initial: UInt32(0))) ?? 0 != 0
+    }
+}
+
 /// The HAL process object for this process, used to exclude our own output from the tap.
 public func currentProcessObject() throws -> AudioObjectID {
     var pid = getpid()

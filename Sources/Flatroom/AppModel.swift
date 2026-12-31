@@ -63,13 +63,16 @@ final class AppModel: ObservableObject {
     @Published var pane: Pane = .home
 
     let live: LiveSpectrum
+    /// Nil in a build that can't update itself.
+    let updater: Updater?
     private let controller: CorrectionController?
     private var isSystemOutput = true
     private var poll: Timer?
     private var isReadingPeak = false
 
-    init(controller: CorrectionController) {
+    init(controller: CorrectionController, updater: Updater?) {
         self.controller = controller
+        self.updater = updater
         live = LiveSpectrum(controller: controller)
         refresh()
     }
@@ -399,6 +402,8 @@ final class AppModel: ObservableObject {
 
     init(sample: Sample) {
         controller = nil
+        updater = Updater()
+        updater?.pretend(.upToDate)
         live = LiveSpectrum(controller: nil)
         let icon = { (path: String) in NSWorkspace.shared.icon(forFile: path) }
         filters = [FilterInfo(name: "studio-linear", kind: "Linear phase", gainDB: -6.5, rates: [44100, 48000, 88200, 96000, 192_000]),

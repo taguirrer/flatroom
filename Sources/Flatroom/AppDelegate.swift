@@ -19,7 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
             .appendingPathComponent("Library/Application Support/Flatroom/Filters")
         try? FileManager.default.createDirectory(at: filters, withIntermediateDirectories: true)
         controller = CorrectionController(filtersURL: filters)
-        model = AppModel(controller: controller)
+        let updater = Updater.isAvailable ? Updater() : nil
+        model = AppModel(controller: controller, updater: updater)
         controller.onChange = { [weak self] in
             self?.model.refresh()
             self?.refreshIcon()
@@ -56,6 +57,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
 
         musicRate.onRate = { [weak self] rate in self?.controller.matchSourceRate(rate) }
         musicRate.start()
+
+        updater?.isInUse = { [weak self] in
+            guard let self else { return false }
+            return self.popover.isShown || self.window.isVisible || self.model.isImporting
+        }
+        updater?.start()
 
         // Without a filter there is nothing to correct with: show where to get one.
         if controller.filters.isEmpty { window.show(.outputs) }

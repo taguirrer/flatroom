@@ -29,6 +29,15 @@ It is a lightweight alternative to commercial speaker-calibration suites such as
 
 ## Install
 
+### Download
+
+For Macs with Apple Silicon. Download the `.dmg` from the [latest release](https://github.com/taguirrer/flatroom/releases/latest), open it and drag Flatroom to Applications. It isn't registered with Apple yet, so macOS blocks it the first time:
+
+1. Open it, and close the warning with *Done*, without moving it to the Trash.
+2. In **System Settings → Privacy & Security**, scroll down to *Security* and click *Open Anyway*. The button is there for an hour after you try to open it.
+
+From then on it updates itself, keeping its permissions: once a day it looks for a new version, and it installs it when nothing is playing or when you quit. You can turn that off in **Settings**.
+
 ### Homebrew
 
 ```bash
@@ -57,7 +66,7 @@ macOS asks for two permissions:
 - **System Audio Recording**, the first time correction starts. Flatroom needs it to read the audio it corrects.
 - **Accessibility**, which is optional: it is only needed for the volume keys.
 
-Builds that aren't signed with a stable certificate are treated as a new app after each update, so macOS asks again. To avoid this, create a self-signed code-signing certificate named `Flatroom Dev`. In Keychain Access, use *Certificate Assistant → Create a Certificate…* with Type *Code Signing*. `scripts/sign.sh` uses it automatically. Homebrew builds can't reach your keychain, so after each `brew install` or `brew upgrade`, sign with it yourself:
+The download keeps them across updates. A build of your own that isn't signed with a stable certificate is a new app to macOS each time, so it asks again. To avoid this, create a self-signed code-signing certificate named `Flatroom Dev`. In Keychain Access, use *Certificate Assistant → Create a Certificate…* with Type *Code Signing*. `scripts/sign.sh` uses it automatically. Homebrew builds can't reach your keychain, so after each `brew install` or `brew upgrade`, sign with it yourself:
 
 ```bash
 codesign --force --sign "Flatroom Dev" "$(brew --prefix flatroom)/Flatroom.app"
@@ -105,15 +114,17 @@ A filter is a folder containing `fir_<rate>.wav` files (float32, one channel per
 
 ## Design
 
-[docs/design.md](docs/design.md) says how the interface is built and why. `Flatroom --snapshot <folder>` draws every screen with sample data.
+[docs/design.md](docs/design.md) says how the interface is built and why. `Flatroom --snapshot <folder>` draws every screen with sample data. [docs/releasing.md](docs/releasing.md) says how releases are made and how the app updates itself.
 
 ## Privacy
 
-Flatroom never touches the network. To follow Apple Music's sample rate, it reads Music's own log messages on your Mac (`log stream`).
+Flatroom uses the network for one thing: the downloaded app asks GitHub once a day whether there is a new version, and downloads it. GitHub sees your IP address and which version you have, as with any download; Flatroom sends nothing about you, your Mac or what you play. Turn off **Settings → Update automatically** and it only does so when you press *Check now*. Builds from source and from Homebrew don't check at all.
+
+To follow Apple Music's sample rate, it reads Music's own log messages on your Mac (`log stream`).
 
 ## Support Flatroom
 
-Flatroom is free and stays free. If it saves you a subscription, consider [sponsoring it](https://github.com/sponsors/taguirrer). Once sponsorships reach about €100 a year, they will pay for an Apple Developer account. That brings signed, notarized releases: one-click install, no Gatekeeper warnings, and permissions kept across updates.
+Flatroom is free and stays free. If it saves you a subscription, consider [sponsoring it](https://github.com/sponsors/taguirrer). Once sponsorships reach about €100 a year, they will pay for an Apple Developer account. That brings notarized releases: one-click install and no Gatekeeper warnings.
 
 ## License
 
