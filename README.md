@@ -9,8 +9,8 @@ It is a lightweight alternative to commercial speaker-calibration suites such as
 - **System-wide, no driver.** Flatroom captures every app's audio headed to your interface with a Core Audio process tap, corrects it and plays it back to the same device. There is no kernel extension, no virtual device and nothing new in Sound settings. If Flatroom quits, the original audio comes straight back.
 - **Real FIR convolution.** It uses uniformly partitioned convolution (Accelerate/vDSP) with filters of any length, at 44.1 to 192 kHz with a filter per sample rate. Linear phase keeps phase intact; minimum phase gives low latency.
 - **A profile per output.** Your interface gets its room filter while your headphones or laptop speakers stay untouched. If the system output has no profile, apps that play directly to a profiled interface are still corrected.
-- **Loudness-matched bypass** for honest A/B comparisons.
-- **See the filter at work.** *Show Filter in Action…* draws the spectrum before and after the filter as it plays, and the correction actually applied to your audio next to the filter's design response.
+- **Loudness-matched bypass** for honest A/B comparisons: *Corrected*, *Bypass* and *Off* are one switch.
+- **See the filter at work.** A click on the menu bar icon shows the correction being applied to what plays, live; the window adds the spectrum before and after, next to the filter's design response.
 - **Volume keys and a native-looking HUD.** Volume is applied after the correction, in software, so the filter's headroom is kept.
 - **Apps that play directly.** Choose apps such as DAWs (GarageBand is the default) that skip the correction and its latency.
 - **Calls stay in sync.** Any app that records and plays at the same time (Teams, Zoom, Meet, WhatsApp, FaceTime) plays uncorrected while the call lasts, so lip sync and echo cancellation keep working.
@@ -65,13 +65,13 @@ codesign --force --sign "Flatroom Dev" "$(brew --prefix flatroom)/Flatroom.app"
 
 ## Make a filter
 
-Filters live in `~/Library/Application Support/Flatroom/Filters/<name>/`. Assign one to an output in **Output profiles**.
+Filters live in `~/Library/Application Support/Flatroom/Filters/<name>/`. Assign one to an output in **Outputs**.
 
 ### Option A: from a REW measurement (recommended)
 
 Step by step in **[Measuring your room with REW](docs/measuring.md)**. In short:
 
-1. Tick REW in **Uncorrected apps**, then measure each speaker at your listening position, ideally at several positions around your head.
+1. Switch REW on under **Apps → Always play directly**, then measure each speaker at your listening position, ideally at several positions around your head.
 2. Export each measurement with *File → Export → Measurement as text*.
 3. Design the filter:
 
@@ -94,7 +94,7 @@ Run `--help` for the full list.
 
 ### Option B: import an impulse response
 
-Already have a correction filter from REW (*EQ → Export filter impulse response*), rePhase, DRC or anything else that writes WAV? Choose **Output profiles → Import Filter…** and pick the WAV files:
+Already have a correction filter from REW (*EQ → Export filter impulse response*), rePhase, DRC or anything else that writes WAV? Choose **Outputs → Import…** and pick the WAV files:
 
 - **Files:** one file, or one per sample rate. Mono files apply to both channels.
 - **Missing rates** are resampled from the highest-rate file, so export at 192 kHz when you can.
@@ -102,6 +102,10 @@ Already have a correction filter from REW (*EQ → Export filter impulse respons
 ### Filter format
 
 A filter is a folder containing `fir_<rate>.wav` files (float32, one channel per speaker) and a `meta.json` with `gain_db`, `bypass_gain_db` and `files.<rate>.latency_samples`. See `Sources/AudioEngine/ConvolutionEngine.swift`.
+
+## Design
+
+[docs/design.md](docs/design.md) says how the interface is built and why. `Flatroom --snapshot <folder>` draws every screen with sample data.
 
 ## Privacy
 

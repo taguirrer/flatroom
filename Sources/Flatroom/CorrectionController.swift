@@ -24,6 +24,7 @@ final class CorrectionController {
         var excludedApps: [String]
     }
 
+    /// Something shown to the user changed: the state, the target or the list of devices.
     var onChange: (() -> Void)?
     private(set) var state: State = .disabled
     /// Filter directories in `filtersURL` (each with a meta.json), by name.
@@ -174,7 +175,10 @@ final class CorrectionController {
 
     func start() {
         queue.async {
-            let reconcile: () -> Void = { [weak self] in self?.scheduleReconcile() }
+            let reconcile: () -> Void = { [weak self] in
+                self?.scheduleReconcile()
+                DispatchQueue.main.async { self?.onChange?() }
+            }
             for selector in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice] {
                 if let observer = try? AudioPropertyObserver.system(selector, queue: self.queue, handler: reconcile) {
                     self.observers.append(observer)
@@ -189,11 +193,15 @@ final class CorrectionController {
         }
     }
 
-    /// Output peak since the last call (dBFS), or nil if not running.
-    func peakSinceLastCheck() -> Float? {
-        queue.sync {
-            guard let passthrough, case .running = queueState else { return nil }
-            return passthrough.readStats().outputPeak
+    /// Gives the output peak since the last call (linear), or nil if not running. Never waits: the
+    /// audio queue can be held up by macOS asking for permission.
+    func readPeak(_ done: @escaping (Float?) -> Void) {
+        queue.async {
+            var peak: Float?
+            if let passthrough = self.passthrough, case .running = self.queueState {
+                peak = passthrough.readStats().outputPeak
+            }
+            DispatchQueue.main.async { done(peak) }
         }
     }
 
@@ -252,12 +260,11 @@ final class CorrectionController {
         guard let device = withFilter.first(where: { $0.id == systemOutputID }) ?? withFilter.first,
               let filter = wantDeviceFilters[device.uid] else {
             stopTap()
-            DispatchQueue.main.async { self.isSystemOutput = false }
-            return setState(.waiting("no connected output has a profile"))
+            setSystemOutput(false)
+            return setState(.waiting("no connected output has a filter"))
         }
         watchSampleRate(of: device.id)
-        let systemOutput = device.id == systemOutputID
-        DispatchQueue.main.async { self.isSystemOutput = systemOutput }
+        setSystemOutput(device.id == systemOutputID)
 
         let excluded = wantExcludedApps + wantCallApps
         let config = Config(deviceID: device.id, sampleRate: device.sampleRate, filter: filter,
@@ -338,6 +345,14 @@ final class CorrectionController {
         runningConfig = nil
         DispatchQueue.main.async { self.engine = nil; self.activeFilter = nil }
         Log.write("stopped")
+    }
+
+    private func setSystemOutput(_ value: Bool) {
+        DispatchQueue.main.async {
+            guard self.isSystemOutput != value else { return }
+            self.isSystemOutput = value
+            self.onChange?()
+        }
     }
 
     private func setState(_ new: State) {

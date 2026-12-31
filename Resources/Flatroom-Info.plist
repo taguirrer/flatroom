@@ -6,6 +6,8 @@
 	<string>Flatroom</string>
 	<key>CFBundleExecutable</key>
 	<string>Flatroom</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.taguirrer.flatroom</string>
 	<key>CFBundleName</key>
